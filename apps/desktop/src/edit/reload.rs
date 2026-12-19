@@ -90,6 +90,7 @@ impl Reload {
             }
             markup::discard_note(s);
             bookmarks::clear_selection(s);
+            s.edit.ol.picks.clear();
             s.edit.ol.renaming = None;
             s.edit.ol.applied = None;
             s.edit.fm.hover = None;

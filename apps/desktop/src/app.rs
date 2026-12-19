@@ -1004,6 +1004,7 @@ impl App {
             crate::split::left(self);
         }
         crate::edit::bookmarks::clear_selection(self);
+        self.edit.ol.picks.clear();
         self.start_open(id, path);
         crate::edit::sync_panel(self);
         self.mark_dirty();
@@ -1305,6 +1306,7 @@ impl App {
             }
             self.reveal_tab = true;
             crate::edit::bookmarks::clear_selection(self);
+            self.edit.ol.picks.clear();
             crate::edit::sync_panel(self);
             tiles::let_go(self);
             self.search_open = false;
@@ -1384,6 +1386,7 @@ impl App {
             crate::split::arrange(self);
         }
         crate::edit::bookmarks::clear_selection(self);
+        self.edit.ol.picks.clear();
         crate::edit::sync_panel(self);
         tiles::let_go(self);
         tiles::sync(self);

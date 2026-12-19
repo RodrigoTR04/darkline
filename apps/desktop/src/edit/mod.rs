@@ -832,6 +832,7 @@ pub(crate) fn show(s: &mut App, i: usize) {
     if i == s.active {
         let keep_selected = s.edit.ol.selected.filter(|i| *i < rows);
         bookmarks::select(s, keep_selected);
+        s.edit.ol.picks.retain(|i| *i < rows);
         s.edit.ol.renaming = s.edit.ol.renaming.filter(|i| *i < rows);
     }
     // The edit shows a new document: the old one's clips stop (their keys name it).
