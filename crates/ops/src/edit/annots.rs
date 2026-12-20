@@ -60,6 +60,14 @@ pub enum Shape {
     Caret([f64; 4]),
 }
 
+/// Points along the ellipse inscribed in `r`, for one turned: with 128 of them each side bows
+/// 0.045 points from the curve on an ellipse 300 points across (r(1 − cos(π/128))), under a
+/// fifth of a pixel at 400%.
+fn ellipse_points(r: &[f64; 4]) -> Vec<[f64; 2]> {
+    let (c, h) = ([(r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0], [(r[2] - r[0]) / 2.0, (r[3] - r[1]) / 2.0]);
+    (0..128).map(|i| (i as f64 * std::f64::consts::TAU / 128.0).sin_cos()).map(|(sn, cs)| [c[0] + h[0] * cs, c[1] + h[1] * sn]).collect()
+}
+
 /// What a line's end draws (`/LE`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LineEnding {
@@ -125,6 +133,61 @@ impl Shape {
                 Shape::FreeText { rect: r(rect), size: *size, align: *align, border_color: *border_color, fill_color: *fill_color, font: font.clone() }
             }
         })
+    }
+
+    /// The shape turned `deg` degrees clockwise as shown (page space, y down) about the middle of
+    /// its points: a rectangle becomes the polygon of its corners and an ellipse a polygon along
+    /// it, as a `/Square` or `/Circle` can't turn. None for what has no points to turn: text
+    /// marks, notes, text boxes, carets.
+    pub fn rotated(&self, deg: f64) -> Option<Shape> {
+        let pts: Vec<[f64; 2]> = match self {
+            Shape::Ink(st) => st.iter().flatten().copied().collect(),
+            Shape::PressureInk(st) => st.iter().flatten().map(|q| [q[0], q[1]]).collect(),
+            Shape::Square(r) => vec![[r[0], r[1]], [r[2], r[3]]],
+            Shape::Circle(r) => ellipse_points(r),
+            Shape::Arrow(a, b) | Shape::Line { from: a, to: b, .. } => vec![*a, *b],
+            Shape::Polygon(p) | Shape::PolyLine(p) => p.clone(),
+            _ => return None,
+        };
+        let (lo, hi) = pts.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
+        let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+        let (sn, cs) = deg.to_radians().sin_cos();
+        let t = |p: &[f64; 2]| {
+            let (dx, dy) = (p[0] - c[0], p[1] - c[1]);
+            [c[0] + dx * cs - dy * sn, c[1] + dx * sn + dy * cs]
+        };
+        Some(match self {
+            Shape::Ink(st) => Shape::Ink(st.iter().map(|s| s.iter().map(t).collect()).collect()),
+            Shape::PressureInk(st) => Shape::PressureInk(st.iter().map(|s| s.iter().map(|q| {
+                let p = t(&[q[0], q[1]]);
+                [p[0], p[1], q[2]]
+            }).collect()).collect()),
+            Shape::Square(r) => Shape::Polygon([[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].iter().map(t).collect()),
+            Shape::Circle(r) => Shape::Polygon(ellipse_points(r).iter().map(t).collect()),
+            Shape::Polygon(p) => Shape::Polygon(p.iter().map(t).collect()),
+            Shape::PolyLine(p) => Shape::PolyLine(p.iter().map(t).collect()),
+            other => {
+                let [a, b] = other.ends()?;
+                other.with_ends(t(&a), t(&b))?
+            }
+        })
+    }
+
+    /// A line's or an arrow's ends: its start (an arrow's tail) and its end.
+    pub fn ends(&self) -> Option<[[f64; 2]; 2]> {
+        match self {
+            Shape::Arrow(a, b) | Shape::Line { from: a, to: b, .. } => Some([*a, *b]),
+            _ => None,
+        }
+    }
+
+    /// A line or an arrow with its ends at `a` and `b`, its endings kept.
+    pub fn with_ends(&self, a: [f64; 2], b: [f64; 2]) -> Option<Shape> {
+        match self {
+            Shape::Arrow(..) => Some(Shape::Arrow(a, b)),
+            Shape::Line { start_end, end_end, .. } => Some(Shape::Line { from: a, to: b, start_end: *start_end, end_end: *end_end }),
+            _ => None,
+        }
     }
 
     /// The shape stretched from rectangle `from` to `to` (page space): its points mapped across;
