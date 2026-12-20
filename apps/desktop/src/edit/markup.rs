@@ -186,8 +186,12 @@ pub struct State {
     pub mark: Tool,
     /// The drawing tool Drawing starts with: the last one used.
     pub pen: Tool,
-    /// The colours in use (indices into the six): marks, notes and text boxes; and drawings.
+    /// The colours in use (indices into the six): highlights, notes and text boxes; underlines
+    /// and strike-throughs, each its own (red underlines beside yellow highlights, without
+    /// re-picking); and drawings.
     pub color: usize,
+    pub underline: usize,
+    pub strike: usize,
     pub ink: usize,
     /// What a new rectangle is filled with (an index into the fills), none for its outline alone.
     pub fill: Option<usize>,
@@ -244,6 +248,25 @@ pub struct State {
     pub focus_note: bool,
 }
 
+impl State {
+    /// The colour mark `t` is made in: Underline's and Strike-through's own, else Highlight's.
+    pub fn color_of(&self, t: Tool) -> usize {
+        match t {
+            Tool::Underline => self.underline,
+            Tool::StrikeOut => self.strike,
+            _ => self.color,
+        }
+    }
+
+    pub fn set_color(&mut self, t: Tool, i: usize) {
+        match t {
+            Tool::Underline => self.underline = i,
+            Tool::StrikeOut => self.strike = i,
+            _ => self.color = i,
+        }
+    }
+}
+
 impl Default for State {
     fn default() -> Self {
         Self {
@@ -251,6 +274,8 @@ impl Default for State {
             mark: Tool::Highlight,
             pen: Tool::Ink,
             color: 0,
+            underline: 0,
+            strike: 0,
             ink: BLACK,
             fill: None,
             width: WIDTH,
@@ -559,7 +584,12 @@ pub fn busy(s: &App) -> bool {
 fn markup(s: &App, shape: Shape) -> Markup {
     // Drawings, and text boxes (typed as a pen would write), take the drawing colour.
     let lines = matches!(shape, Shape::Ink(_) | Shape::Square(_) | Shape::Circle(_) | Shape::Arrow(..) | Shape::Line { .. });
-    let i = if lines || matches!(shape, Shape::FreeText { .. }) { s.edit.mk.ink } else { s.edit.mk.color };
+    let i = match shape {
+        _ if lines || matches!(shape, Shape::FreeText { .. }) => s.edit.mk.ink,
+        Shape::Underline(_) => s.edit.mk.underline,
+        Shape::StrikeOut(_) => s.edit.mk.strike,
+        _ => s.edit.mk.color,
+    };
     let mut m = mark(shape, i);
     if lines {
         m.width = s.edit.mk.width;
@@ -767,7 +797,7 @@ fn mark_selection(s: &mut App, tool: Tool) {
     }
     for (p, rects) in pages {
         if let Some((annot, m)) = matching_text_mark(s, p, tool, &rects) {
-            recolor_markup(s, p, annot, m, s.edit.mk.color);
+            recolor_markup(s, p, annot, m, s.edit.mk.color_of(tool));
             continue;
         }
         let shape = match tool {
@@ -861,10 +891,21 @@ fn same_color(a: [f64; 3], b: [f64; 3]) -> bool {
     (0..3).all(|i| (a[i] - b[i]).abs() < 0.002)
 }
 
-fn picked_text_mark(s: &App) -> Option<(usize, Ref, Markup)> {
+/// The mark whose colour `shape` goes by (`State::color_of`).
+fn kind_of(shape: &Shape) -> Tool {
+    match shape {
+        Shape::Underline(_) => Tool::Underline,
+        Shape::StrikeOut(_) => Tool::StrikeOut,
+        _ => Tool::Highlight,
+    }
+}
+
+/// The picked text mark a ▾ menu recolours: any for Highlight's (`own` none), its own kind for
+/// Underline's and Strike-through's.
+fn picked_text_mark(s: &App, own: Option<Tool>) -> Option<(usize, Ref, Markup)> {
     let (page, a) = picked_annot(s)?;
     let m = a.markup?;
-    is_text_mark(&m.shape).then_some((page, a.annot, m))
+    (is_text_mark(&m.shape) && own.is_none_or(|t| t == kind_of(&m.shape))).then_some((page, a.annot, m))
 }
 
 fn matching_text_mark(s: &App, page: usize, tool: Tool, rects: &[[f64; 4]]) -> Option<(Ref, Markup)> {
@@ -892,7 +933,9 @@ fn recolor_markup(s: &mut App, page: usize, annot: Ref, mut m: Markup, i: usize)
 /// A colour from the strip's swatches: the picked annotation takes it, or the selected text is
 /// highlighted in it.
 fn pick_color(s: &mut App, i: usize) {
-    s.edit.mk.color = i;
+    // A picked underline or strike-through's colour becomes its kind's, as a highlight's does.
+    let kind = picked_annot(s).and_then(|(_, a)| a.markup).map_or(Tool::Highlight, |m| kind_of(&m.shape));
+    s.edit.mk.set_color(kind, i);
     s.edit.mk.color_open = false;
     if super::text_box::restyle(s, None, Some(rgb(color(i, false))), None) {
         set_ink(s, i);
@@ -910,50 +953,54 @@ fn pick_color(s: &mut App, i: usize) {
     }
 }
 
-/// A colour from the toolbar's Highlight ▾ menu: acts on a non-empty text selection first
-/// (recolouring an enclosing mark of the same kind in place), else recolours the picked text mark
-/// in place (keeping it picked and the active tool unchanged), else arms the active text mark in
-/// the new colour.
-pub fn pick_mark_color(s: &mut App, i: usize) {
+/// A colour from the toolbar's Highlight ▾ menu, or Underline's or Strike-through's (`own`): acts
+/// on a non-empty text selection first (recolouring an enclosing mark of the same kind in place),
+/// else recolours the picked text mark in place (keeping it picked and the active tool unchanged),
+/// else arms the active text mark in the new colour. The colour becomes the default of the kind it
+/// went to.
+pub fn pick_mark_color(s: &mut App, own: Option<Tool>, i: usize) {
     let i = i % COLORS.len();
-    s.edit.mk.color = i;
-    let mark = s.edit.mk.mark;
+    let mark = own.unwrap_or(s.edit.mk.mark);
     if s.tab().and_then(|t| t.view.selection).is_some_and(|sel| !sel.is_empty()) {
+        s.edit.mk.set_color(mark, i);
         command(s, mark);
         return;
     }
     if s.edit.mk.picked.is_some() {
         let _ = super::editor(s);
     }
-    if let Some((page, annot, m)) = picked_text_mark(s) {
+    if let Some((page, annot, m)) = picked_text_mark(s, own) {
+        s.edit.mk.set_color(kind_of(&m.shape), i);
         recolor_markup(s, page, annot, m, i);
         return;
     }
+    s.edit.mk.set_color(mark, i);
     if s.edit.mk.tool != mark {
         command(s, mark);
     }
 }
 
-/// The colour checked in the toolbar's Highlight ▾ menu: for a non-empty text selection, the
-/// enclosing mark's colour when it is on one page and the editor is already open; else the picked
-/// text mark's; else the last used.
-pub fn mark_color(s: &App) -> usize {
+/// The colour checked in the toolbar's Highlight ▾ menu, or Underline's or Strike-through's
+/// (`own`): for a non-empty text selection, the enclosing mark's colour when it is on one page and
+/// the editor is already open; else the picked text mark's; else the last used.
+pub fn mark_color(s: &App, own: Option<Tool>) -> usize {
+    let mark = own.unwrap_or(s.edit.mk.mark);
     if let Some(sel) = s.tab().and_then(|t| t.view.selection).filter(|sel| !sel.is_empty()) {
         // Single-page only so opening the menu with a whole-document selection stays fast.
         let (a, b) = sel.range();
         if a.page == b.page
             && s.tab().and_then(|t| t.edit.editor.as_ref()).is_some()
             && let [(p, rects)] = selection_rects(s).as_slice()
-            && let Some((_, m)) = matching_text_mark(s, *p, s.edit.mk.mark, rects)
+            && let Some((_, m)) = matching_text_mark(s, *p, mark, rects)
         {
             return nearest_color(m.color, matches!(m.shape, Shape::Highlight(_)));
         }
-        return s.edit.mk.color;
+        return s.edit.mk.color_of(mark);
     }
-    if let Some((_, _, m)) = picked_text_mark(s) {
+    if let Some((_, _, m)) = picked_text_mark(s, own) {
         return nearest_color(m.color, matches!(m.shape, Shape::Highlight(_)));
     }
-    s.edit.mk.color
+    s.edit.mk.color_of(mark)
 }
 
 /// A fill from Draw's pill or a picked rectangle's menu (none: its outline alone): the picked
@@ -3719,7 +3766,7 @@ mod recolor_tests {
         // Clicking the highlight picks it and shows its own colour in the dropdown.
         rt.update(|s, _| assert!(click(s, 0, [90.0, 90.0])));
         assert_eq!(rt.state.edit.mk.picked, Some((0, hl)));
-        assert_eq!(mark_color(&rt.state), 0);
+        assert_eq!(mark_color(&rt.state, None), 0);
 
         // Picking the highlight's existing colour is a no-op (no undo step, stays clean).
         pick_toolbar_color(&mut rt, 0);
@@ -3815,7 +3862,7 @@ mod recolor_tests {
             s.edit.mk.color = 4;
             select_chars(s, 0, 5);
         });
-        assert_eq!(mark_color(&rt.state), 0);
+        assert_eq!(mark_color(&rt.state, None), 0);
         pick_toolbar_color(&mut rt, 2);
         assert_eq!(page_annots(&rt.state).len(), 1);
         assert!(same_color(annot_color(&rt.state, hl), blue));
@@ -3832,7 +3879,7 @@ mod recolor_tests {
             s.edit.mk.color = 0;
             select_chars(s, 0, 4);
         });
-        assert_eq!(mark_color(&rt.state), 2);
+        assert_eq!(mark_color(&rt.state, None), 2);
         pick_toolbar_color(&mut rt, 3);
         assert_eq!(page_annots(&rt.state).len(), 1);
         assert!(same_color(annot_color(&rt.state, hl), purple));

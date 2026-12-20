@@ -19,8 +19,9 @@ use rune_theme_opencode::icons as ic;
 
 /// The group by default: the most-used marks, changing the page's own text beside adding a text
 /// box (with only Add text in view, people took it for the way to change text and found none),
-/// then signing.
-pub const DEFAULT: &[&str] = &["highlight", "note", "draw", "edit-text", "text-box", "sign", "stamps"];
+/// then signing; Underline and Strike-through last, beside the page layout, each with its own
+/// colour.
+pub const DEFAULT: &[&str] = &["highlight", "note", "draw", "edit-text", "text-box", "sign", "stamps", "underline", "strike-through"];
 
 /// The theme has the clockwise turn only; this is its mirror.
 pub static ROTATE_LEFT: Icon = Icon { name: "rotate-counterclockwise", view: 16.0, body: r#"<g transform="matrix(-1 0 0 1 16 0)"><path d="M14.1992 8C14.1992 9.18669 13.8473 10.3467 13.188 11.3334C12.5288 12.3201 11.5917 13.0892 10.4953 13.5433C9.39897 13.9974 8.19257 14.1162 7.02868 13.8847C5.86479 13.6532 4.7957 13.0818 3.95658 12.2426C3.11747 11.4035 2.54602 10.3344 2.31451 9.17054C2.083 8.00666 2.20182 6.80026 2.65594 5.7039C3.11007 4.60754 3.87911 3.67047 4.8658 3.01118C5.85249 2.35189 7.01253 2 8.19922 2C9.87922 2 11.4859 2.66667 12.6926 3.82667L14.1992 5.33333M10.866 5.33333L14.1992 5.33333L14.1993 2" stroke="currentColor" stroke-linecap="square" stroke-linejoin="round"/></g>"# };
@@ -117,9 +118,9 @@ fn arrow_w(k: &Kit) -> f32 {
 /// the open space between the two ends (`chrome::toolbar`).
 fn tool_w(k: &Kit, e: &Command, labels: bool) -> f32 {
     let bm = btn_metrics(k);
-    // Highlight, Draw, Add text, Sign and Stamp have a ▾ beside them, their words 4 from it rather
-    // than `bm.padding_x` (`tool_button`).
-    let arrow = if matches!(e.tool, Some(("highlight" | "draw" | "text-box" | "sign" | "stamps", _))) {
+    // Highlight, Underline, Strike-through, Draw, Add text, Sign and Stamp have a ▾ beside them,
+    // their words 4 from it rather than `bm.padding_x` (`tool_button`).
+    let arrow = if matches!(e.tool, Some(("highlight" | "underline" | "strike-through" | "draw" | "text-box" | "sign" | "stamps", _))) {
         let aw = arrow_w(k);
         if labels { (aw - (bm.padding_x - 4.0)).max(0.0) } else { aw }
     } else {
@@ -301,7 +302,7 @@ fn tool_button(s: &App, k: &Kit, e: &'static Command, labels: bool) -> El {
         "sign" => Some(crate::edit::sign::arrow(s, k)),
         "stamps" => Some(crate::edit::stamping::arrow(s, k)),
         "text-box" => Some(markup::text_box_arrow(s, k)),
-        "highlight" | "draw" => Some(options(s, k, id).build(k, &mut Vec::new())),
+        "highlight" | "underline" | "strike-through" | "draw" => Some(options(s, k, id).build(k, &mut Vec::new())),
         _ => None,
     };
     let joined = arrow.is_some();
@@ -347,8 +348,9 @@ pub fn arrow_button(k: &Kit, key: &str, name: &str, open: bool, f: impl Fn(&mut 
 }
 
 /// Highlight's and Draw's ▾ menus: the mark or the drawing tool, and the colour; with Rectangle
-/// or Ellipse, its fill too. Picking a colour in Highlight's recolours a picked text mark in
-/// place; otherwise picking an option turns the tool on with it.
+/// or Ellipse, its fill too. Underline's and Strike-through's: their own colour alone. Picking a
+/// colour recolours a picked text mark in place (Highlight's any, the others their own kind);
+/// otherwise picking an option turns the tool on with it.
 fn options(s: &App, k: &Kit, id: &'static str) -> Menu {
     let key = format!("{id}-options");
     let open = s.custom.menu == Some(id);
@@ -361,28 +363,38 @@ fn options(s: &App, k: &Kit, id: &'static str) -> Menu {
     }
     let mk = &s.edit.mk;
     let draw = id == "draw";
-    let kinds: Vec<(Tool, &'static str)> = if draw {
-        vec![(Tool::Ink, t::pen()), (Tool::Rect, t::markup_rectangle()), (Tool::Ellipse, t::markup_ellipse()), (Tool::Arrow, t::markup_arrow()), (Tool::Line, t::markup_line())]
-    } else {
-        vec![(Tool::Highlight, t::markup_highlight()), (Tool::Underline, t::markup_underline()), (Tool::StrikeOut, t::markup_strike_through())]
+    // The mark this menu colours: its own tool's, or the one Highlight's ▾ picked.
+    let fixed = match id {
+        "underline" => Some(Tool::Underline),
+        "strike-through" => Some(Tool::StrikeOut),
+        _ => None,
     };
-    let current = if draw { mk.pen } else { mk.mark };
-    m = m.group_label(if draw { t::draw() } else { t::stamp_style() });
-    for (tool, words) in kinds {
-        m = m.item(MenuItem::new(words).checked(tool == current).on_select(move |s: &mut App| {
-            s.custom.menu = None;
-            if tool.draws() {
-                markup::set_tool(s, tool);
-            } else {
-                s.edit.mk.mark = tool;
-                markup::command(s, tool);
-            }
-        }));
+    if fixed.is_none() {
+        let kinds: Vec<(Tool, &'static str)> = if draw {
+            vec![(Tool::Ink, t::pen()), (Tool::Rect, t::markup_rectangle()), (Tool::Ellipse, t::markup_ellipse()), (Tool::Arrow, t::markup_arrow()), (Tool::Line, t::markup_line())]
+        } else {
+            vec![(Tool::Highlight, t::markup_highlight()), (Tool::Underline, t::markup_underline()), (Tool::StrikeOut, t::markup_strike_through())]
+        };
+        let current = if draw { mk.pen } else { mk.mark };
+        m = m.group_label(if draw { t::draw() } else { t::stamp_style() });
+        for (tool, words) in kinds {
+            m = m.item(MenuItem::new(words).checked(tool == current).on_select(move |s: &mut App| {
+                s.custom.menu = None;
+                if tool.draws() {
+                    markup::set_tool(s, tool);
+                } else {
+                    s.edit.mk.mark = tool;
+                    markup::command(s, tool);
+                }
+            }));
+        }
+        m = m.separator();
     }
-    m = m.separator().group_label(t::colour());
-    let at = if draw { mk.ink } else { markup::mark_color(s) };
+    m = m.group_label(t::colour());
+    let mark = fixed.unwrap_or(mk.mark);
+    let at = if draw { mk.ink } else { markup::mark_color(s, fixed) };
     for (i, (name, _)) in markup::COLORS.iter().enumerate() {
-        let swatch = markup::swatch(markup::color(i, !draw), 14.0, crate::chrome::kit(false));
+        let swatch = markup::swatch(markup::color(i, mark == Tool::Highlight && !draw), 14.0, crate::chrome::kit(false));
         m = m.item(MenuItem::new(name.text()).lead(swatch).checked(i == at).on_select(move |s: &mut App| {
             s.custom.menu = None;
             if draw {
@@ -392,7 +404,7 @@ fn options(s: &App, k: &Kit, id: &'static str) -> Menu {
                     markup::set_tool(s, pen);
                 }
             } else {
-                markup::pick_mark_color(s, i);
+                markup::pick_mark_color(s, fixed, i);
             }
         }));
     }
@@ -549,7 +561,7 @@ pub fn layers(s: &App, k: &Kit, layer: &mut Vec<El>) {
             let shown = !crate::reading::active(s) && items(s).iter().any(|e| e.id() == crate::toolbox::ID) && !group(s, tk).1.iter().any(|e| e.id() == crate::toolbox::ID);
             crate::toolbox::layer(s, k, if shown { "tool-all-tools" } else { "more" }, layer);
         }
-        Some(id @ ("highlight" | "draw")) => {
+        Some(id @ ("highlight" | "underline" | "strike-through" | "draw")) => {
             let _ = options(s, k, id).build(k, layer);
         }
         _ => {}
@@ -1126,6 +1138,8 @@ mod tests {
         app.canvas = canvas;
         app.scale = 1.0;
         app.sidebar = false;
+        // The seven `SEVEN` names: the widths these tests use are what their words fit in.
+        app.tool_ids = Some(DEFAULT[..7].iter().map(|id| id.to_string()).collect());
         let mut tab = crate::tab::Tab::new(1, std::path::PathBuf::from("test.pdf"));
         tab.doc = Some(doc);
         let sizes = std::sync::Arc::new(vec![reader_core::Size::new(600.0, 800.0); pages]);
@@ -1356,7 +1370,7 @@ mod tests {
             settle(&mut rt);
             assert!(rt.state.custom.open);
 
-            // Default 7 tools with Show tool labels checked: every word shows, wider than 28 pt,
+            // 7 tools with Show tool labels checked: every word shows, wider than 28 pt,
             // non-overlapping, and more stays inside the toolbar.
             assert_custom_labels(&rt, &SEVEN, "1462x910 labels on");
 
@@ -1365,7 +1379,7 @@ mod tests {
             assert!(rt.state.hide_labels);
             assert_eq!(crate::config::switch("toolbar.labels"), Some(false));
             assert_custom_icon_only(&rt, "1462x910 labels off");
-            assert_eq!(list(&rt.state), DEFAULT, "toggling labels must not change the tools");
+            assert_eq!(list(&rt.state), DEFAULT[..7], "toggling labels must not change the tools");
 
             // Toggle them back on: both restore immediately and the setting clears.
             click_key(&mut rt, "tools-labels");
@@ -1610,7 +1624,7 @@ mod tests {
         });
     }
 
-    /// At 1180 pt (canvas 1164) the 7 default tools fit labelled in the customised row; hovering a
+    /// At 1180 pt (canvas 1164) 7 tools fit labelled in the customised row; hovering a
     /// wide grid tool over it must not overflow more or clip Read, and dropping must stay clean.
     #[test]
     fn customizer_wide_grid_drag_keeps_row_from_overflowing() {
