@@ -96,17 +96,21 @@ pub fn reserved(layout: TabLayout, window: f32) -> f32 {
 }
 
 pub fn body(s: &App, k: &Kit, window: (f32, f32), y: f32, viewer: El) -> El {
-    if !s.tab_layout.vertical {
-        return chrome::body(s, k, k.dark, window, y, viewer);
-    }
     let layout = s.tab_layout;
+    let reserved = reserved(layout, window.0);
+    let content = chrome::body(s, k, k.dark, (window.0 - reserved, window.1), y, viewer);
+    // Both layouts keep the pages under the same parents: under new ones they were new elements,
+    // and switching faded the pages out where they were and in where they went.
+    let workspace = row().key("workspace").w_full().grow(1.0).min_h(0.0).instant_changes()
+        .child(el().w(reserved)).child(col().grow(1.0).min_w(0.0).h_full().child(content));
+    if !layout.vertical {
+        return workspace;
+    }
     let limit = (window.0 - 360.0).clamp(180.0, 420.0);
     let width = layout.width.clamp(180.0, limit);
-    let reserved = reserved(layout, window.0);
     let compact = !layout.pinned && !s.rail.peek;
     let peeking = !layout.pinned && s.rail.peek;
     let painted = if compact { COMPACT } else { width };
-    let content = chrome::body(s, k, k.dark, (window.0 - reserved, window.1), y, viewer);
     // Rune mirrors the start/end pins along with the spacer under RTL.
     let mut rail = col().key("tab-rail").role("navigation").label(t::tabs())
         .pin(Some(0.0), Some(0.0), None, Some(0.0))
@@ -172,8 +176,6 @@ pub fn body(s: &App, k: &Kit, window: (f32, f32), y: f32, viewer: El) -> El {
     if peeking {
         rail = k.elevate(rail, &k.elevation.floating);
     }
-    let workspace = row().key("workspace").w_full().grow(1.0).min_h(0.0).instant_changes()
-        .child(el().w(reserved)).child(col().grow(1.0).min_w(0.0).h_full().child(content));
     workspace.child(if s.settings.open { rail.inert() } else { rail })
 }
 
