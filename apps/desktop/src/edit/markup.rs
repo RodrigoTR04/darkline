@@ -1625,7 +1625,9 @@ pub fn pill(s: &App, k: &Kit) -> Option<El> {
     let at = if mk.tool.draws() { mk.pill_at } else { 4 };
     // As far from the top or the foot as from the sides.
     let inset = crate::chrome::INSET;
-    let (top, bottom) = if at < 3 { (Some(inset), None) } else { (None, Some(inset)) };
+    // Along the top, below the selected pages' strip when it shows there.
+    let under = if super::pages::strip_shown(s) { super::pages::STRIP_H + inset } else { 0.0 };
+    let (top, bottom) = if at < 3 { (Some(inset + under), None) } else { (None, Some(inset)) };
     let bar = row().key("pill-bar").pin(Some(crate::chrome::INSET), top, Some(crate::chrome::INSET), bottom);
     let bar = match at % 3 { 0 => bar.justify_start(), 1 => bar.justify_center(), _ => bar.justify_end() };
     let side = PILL_ITEM + 2.0 * PILL_INSET;
