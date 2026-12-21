@@ -123,7 +123,8 @@ pub struct State {
     /// A new drawing's line width (one of `WIDTHS`).
     pub width: f64,
     /// Where Drawing's pill sits over the pages: 0–2 along the top, 3–5 along the foot (left,
-    /// middle, right), as `at_*` names them. Moved by its grip.
+    /// middle, right), as `at_*` names them. Moved by its grip, and kept for the next launch
+    /// (`PILL_KEY` in the machine's state).
     pub pill_at: usize,
     /// The picked annotation's colours, or the drawing pill's, are showing; and its fills.
     color_open: bool,
@@ -169,7 +170,7 @@ impl Default for State {
             ink: BLACK,
             fill: None,
             width: WIDTH,
-            pill_at: 4,
+            pill_at: crate::store::state().get::<usize>(PILL_KEY).filter(|&i| i < 6).unwrap_or(4),
             color_open: false,
             ink_open: false,
             fill_open: false,
@@ -1541,6 +1542,19 @@ fn pill_button<M>(s: &App, k: &Kit, glyph: &'static Icon, label: &str, pressed: 
     pill_shape(s, b.on_press(press).build(k))
 }
 
+/// Where Drawing's pill was put, in `state.json` (or the browser's storage).
+const PILL_KEY: &str = "draw_pill";
+
+/// Puts the pill at place `i`, remembered for the next launch.
+fn place_pill(s: &mut App, i: usize) {
+    if s.edit.mk.pill_at != i {
+        s.edit.mk.pill_at = i;
+        if let Err(e) = crate::store::state().set(PILL_KEY, &i) {
+            tracing::warn!("couldn't keep the drawing pill's place: {e}");
+        }
+    }
+}
+
 /// Where the pill goes from a point over the pages (canvas points): the nearest of its six places,
 /// by third across and half down.
 fn pill_place(s: &App, at: [f32; 2]) -> usize {
@@ -1564,7 +1578,7 @@ fn grip(s: &App, k: &Kit) -> El {
             let rows = names.iter().enumerate().map(|(i, n)| crate::own_menu::Row::Item(crate::own_menu::Item::new(format!("{i}"), *n).checked(i == now))).collect();
             crate::own_menu::open(s, t::markup_move_pill(), rows, crate::own_menu::At::Under("pill-grip".into()), |s, picked, _| {
                 if let Ok(i) = picked.parse::<usize>() {
-                    s.edit.mk.pill_at = i.min(5);
+                    place_pill(s, i.min(5));
                 }
             });
         })
@@ -1578,7 +1592,8 @@ fn grip(s: &App, k: &Kit) -> El {
             // Only a drag past the threshold moves it: a plain press's Up opens the menu instead.
             if d.phase == Phase::Move {
                 let [x, y] = d.window_point();
-                s.edit.mk.pill_at = pill_place(s, [x - s.canvas_at[0], y - s.canvas_at[1]]);
+                let i = pill_place(s, [x - s.canvas_at[0], y - s.canvas_at[1]]);
+                place_pill(s, i);
             }
         })
         .preserve_focus_on_press(true)
