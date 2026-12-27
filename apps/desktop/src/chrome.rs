@@ -1772,8 +1772,18 @@ fn sidebar_at(s: &App, k: &Kit, dark: bool, side_w: f32) -> Option<El> {
             })
             .build(k)
             .key("outline-find");
+        // Folds what's listed open, else unfolds everything; while filtering, which lists by the
+        // matches, only its room is kept, so Filter beside it stays put.
+        let folds = tab.ov.nested.then(|| {
+            if tab.ov.filtering() {
+                return el().size(24.0, 24.0).key("outline-folds-room");
+            }
+            let open = !tab.ov.any_open();
+            let (icon, name) = if open { (&ic::EXPAND, t::expand_all()) } else { (&ic::COLLAPSE, t::collapse_all()) };
+            IconButton::new(icon).variant(IconButtonVariant::GhostMuted).help(name).on_press(move |s: &mut App, _tx: &mut Tx| crate::outline::set_all(s, open)).build(k).key("outline-folds")
+        });
         // Its tools at the end: the switch above already says Outline.
-        list = list.header(row().key("outline-tools").w_full().center_y().justify_end().child(find).child(generate).child(add));
+        list = list.header(row().key("outline-tools").w_full().center_y().justify_end().child(find).children(folds).child(generate).child(add));
         // A generated outline just used: said so, with Undo, until the next edit.
         if let Some(replaced) = bookmarks::applied(s) {
             let said = if replaced { t::outline_replaced() } else { t::outline_added() };

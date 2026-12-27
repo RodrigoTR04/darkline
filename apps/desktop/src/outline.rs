@@ -157,6 +157,11 @@ impl View {
         self.refresh(rows);
     }
 
+    /// Some listed entry shows its children.
+    pub fn any_open(&self) -> bool {
+        self.shown.iter().any(|&r| self.open[r as usize] && self.has_children(r as usize))
+    }
+
     /// The listed row at or above row `r` (`r` itself, or the entry it's folded into).
     pub fn listed_at(&self, r: usize) -> Option<usize> {
         self.shown.partition_point(|&x| x as usize <= r).checked_sub(1)
