@@ -2140,6 +2140,8 @@ settings-recent-files = Ingat file terbaru
 settings-recent-files-about = Tampilkan file yang terakhir ditutup saat tidak ada dokumen yang terbuka, dan di Buka terbaru. Jika nonaktif, tidak ada yang diingat dan daftarnya dikosongkan.
 settings-smooth-scroll = Pengguliran halus
 settings-smooth-scroll-about = Menggeser setiap langkah roda mouse dengan halus ke posisinya. Jika nonaktif, setiap langkah langsung berpindah.
+settings-arrow-keys = Navigasi tombol panah
+settings-arrow-keys-about = Atas dan Bawah menggulir dengan halus, Kiri dan Kanan membuka halaman sebelumnya atau berikutnya. Jika nonaktif, setiap tombol panah langsung menggulir satu baris.
 
 mobile-scripts-setting = Jalankan skrip dokumen
 mobile-scripts-setting-about = Formulir dapat memeriksa isian, menghitung total, dan mengajukan pertanyaan. Skrip berjalan terisolasi: skrip tidak dapat menjangkau file Anda, dan Anda selalu ditanya dulu sebelum mencetak atau membuka tautan.

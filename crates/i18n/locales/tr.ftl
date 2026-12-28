@@ -2220,6 +2220,8 @@ settings-recent-files = Son kullanılan dosyaları hatırla
 settings-recent-files-about = Açık belge yokken ve Son kullanılanı aç altında en son kapatılan dosyaları gösterir. Kapalıyken hiçbiri hatırlanmaz ve liste temizlenir.
 settings-smooth-scroll = Akıcı kaydırma
 settings-smooth-scroll-about = Fare tekerleği adımlarını yerine akıcı biçimde kaydırır. Kapalıyken her adım anında hareket eder.
+settings-arrow-keys = Ok tuşlarıyla gezinme
+settings-arrow-keys-about = Yukarı ve Aşağı akıcı biçimde kaydırır, Sol ve Sağ önceki veya sonraki sayfaya gider. Kapalıyken her ok tuşu anında bir satır kaydırır.
 
 mobile-scripts-setting = Belge betiklerini çalıştır
 mobile-scripts-setting-about = Formlar yazılanları denetleyebilir, toplamları hesaplayabilir ve soru sorabilir. Betikler yalıtılmış çalışır: dosyalarınıza erişemez, yazdırmadan veya bağlantı açmadan önce her zaman size sorulur.

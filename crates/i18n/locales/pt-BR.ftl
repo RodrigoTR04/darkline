@@ -2297,6 +2297,8 @@ settings-recent-files = Lembrar arquivos recentes
 settings-recent-files-about = Mostra os últimos arquivos fechados quando nenhum documento está aberto e em Abrir recentes. Se desativado, nenhum é guardado e a lista é apagada.
 settings-smooth-scroll = Rolagem suave
 settings-smooth-scroll-about = Desliza suavemente cada passo da roda do mouse até a posição. Se desativado, cada passo se move na hora.
+settings-arrow-keys = Navegação com as teclas de seta
+settings-arrow-keys-about = Para cima e Para baixo rolam suavemente; Esquerda e Direita vão para a página anterior ou seguinte. Se desativado, cada seta rola uma linha na hora.
 
 mobile-scripts-setting = Executar scripts de documentos
 mobile-scripts-setting-about = Formulários podem conferir o que você digita, calcular totais e fazer perguntas. Os scripts rodam isolados: não acessam seus arquivos, e uma impressão ou um link sempre pede sua confirmação antes.

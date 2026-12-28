@@ -718,7 +718,9 @@ fn by_page(s: &mut App, next: bool) {
     let reading = crate::reading::active(s);
     let now = if reading { crate::reading::current_page(s).unwrap_or(0) } else { tab.view.current_page(viewport) };
     let n = tab.view.layout.len();
-    let to = if next { (now + 1).min(n.saturating_sub(1)) } else { now.saturating_sub(1) };
+    // Side by side, a row at a time: the row's other page is at the same scroll, so a step of one stays put.
+    let row = if reading || tab.view.layout.arrange.grid() { now..now + 1 } else { tab.view.layout.row_of(now) };
+    let to = if next { row.end.min(n.saturating_sub(1)) } else { row.start.saturating_sub(1) };
     if reading { crate::reading::go(s, to, None) } else { s.go_to_page(to, None) }
 }
 
@@ -734,6 +736,30 @@ fn on_pages(s: &App) -> bool {
 
 /// A line's scroll by the arrows.
 const LINE: f32 = 48.0;
+
+/// Up or Down: a line, gliding as a wheel's notch does with `arrow-key-navigation` on.
+fn line(s: &mut App, tx: &mut Tx, down: bool) {
+    let dy = if down { LINE } else { -LINE };
+    if !crate::app::arrow_key_navigation() {
+        s.scroll_by(0.0, dy);
+        return;
+    }
+    s.notch(0.0, dy, tx.clock());
+    if s.tab().is_some_and(|t| t.view.notching()) {
+        tx.wake_after(std::time::Duration::ZERO);
+    }
+}
+
+/// Left or Right: a line across, or the page before or after with `arrow-key-navigation` on.
+fn across(s: &mut App, right: bool) {
+    if crate::app::arrow_key_navigation() {
+        // Pages set right to left: the next one lies to the left.
+        let r2l = s.tab().is_some_and(|t| t.view.layout.arrange.r2l);
+        by_page(s, right != r2l);
+    } else {
+        s.scroll_by(if right { LINE } else { -LINE }, 0.0);
+    }
+}
 
 /// The active tab's group id, when that group exists.
 fn current_group(s: &App) -> Option<u64> {
@@ -1054,18 +1080,10 @@ fn table() -> Vec<Command> {
         // The page view: arrows by a line, Page Up and Down and Space by a screen (Space pans
         // while held, so it pages when let go), Home and End to the ends; ⌘↑ and ⌘↓ on macOS
         // (Safari, Finder).
-        key(Document, msg::SCROLL_UP, same("up"), |s, _| {
-            s.scroll_by(0.0, -LINE);
-        }).when(on_pages),
-        key(Document, msg::SCROLL_DOWN, same("down"), |s, _| {
-            s.scroll_by(0.0, LINE);
-        }).when(on_pages),
-        key(Document, msg::SCROLL_LEFT, same("left"), |s, _| {
-            s.scroll_by(-LINE, 0.0);
-        }).when(on_pages),
-        key(Document, msg::SCROLL_RIGHT, same("right"), |s, _| {
-            s.scroll_by(LINE, 0.0);
-        }).when(on_pages),
+        key(Document, msg::SCROLL_UP, same("up"), |s, tx| line(s, tx, false)).when(on_pages),
+        key(Document, msg::SCROLL_DOWN, same("down"), |s, tx| line(s, tx, true)).when(on_pages),
+        key(Document, msg::SCROLL_LEFT, same("left"), |s, _| across(s, false)).when(|s| on_pages(s) || crate::app::arrow_key_navigation()),
+        key(Document, msg::SCROLL_RIGHT, same("right"), |s, _| across(s, true)).when(|s| on_pages(s) || crate::app::arrow_key_navigation()),
         key(Document, msg::PREVIOUS_SCREEN, same("pageup, shift+space"), |s, tx| screen(s, tx, false)),
         key(Document, msg::NEXT_SCREEN, same("pagedown"), |s, tx| screen(s, tx, true)),
         key(Document, msg::NEXT_SCREEN_OR_PAN, same("space"), |s, tx| screen(s, tx, true)).on_release_().id_("next-screen-or-pan"),
@@ -1366,6 +1384,23 @@ mod tests {
         (tab.view.placed, tab.view.viewport) = (true, viewport);
         (app.tabs, app.active) = (vec![tab], 0);
         app
+    }
+
+    /// Next and previous page moved nowhere with two pages side by side: they went to the page
+    /// beside the current one, at the same scroll.
+    #[test]
+    fn page_steps_leave_a_spread() {
+        use crate::layout::Arrange;
+        let vp = [1600.0, 900.0];
+        let arrange = Arrange { per_row: 2, cover: false, r2l: false };
+        let mut app = screen_app(vec![reader_core::Size::new(612.0, 792.0); 8], vp, 1.0, arrange, Fit::Page);
+        let page = |app: &App| app.tab().unwrap().view.current_page(vp);
+        by_page(&mut app, true);
+        assert_eq!(page(&app), 2);
+        by_page(&mut app, true);
+        assert_eq!(page(&app), 4);
+        by_page(&mut app, false);
+        assert_eq!(page(&app), 2);
     }
 
     /// Screen steps in Fit Page land on row tops without drift, while mixed-height,

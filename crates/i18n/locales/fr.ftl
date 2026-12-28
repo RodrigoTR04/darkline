@@ -2295,6 +2295,8 @@ settings-recent-files = Mémoriser les fichiers récents
 settings-recent-files-about = Affiche les derniers fichiers fermés quand aucun document n’est ouvert, ainsi que dans Ouvrir un fichier récent. Si l’option est désactivée, aucun n’est conservé et la liste est effacée.
 settings-smooth-scroll = Défilement fluide
 settings-smooth-scroll-about = Fait glisser en douceur les crans de la molette de la souris jusqu’à leur position. Si l’option est désactivée, chaque cran se déplace immédiatement.
+settings-arrow-keys = Navigation avec les touches fléchées
+settings-arrow-keys-about = Haut et Bas font défiler en douceur, Gauche et Droite vont à la page précédente ou suivante. Si l’option est désactivée, chaque flèche fait défiler d’une ligne immédiatement.
 
 mobile-scripts-setting = Exécuter les scripts des documents
 mobile-scripts-setting-about = Les formulaires peuvent vérifier la saisie, calculer des totaux et poser des questions. Les scripts s’exécutent isolés : ils n’accèdent pas à vos fichiers, et une impression ou un lien vous est toujours demandé d’abord.

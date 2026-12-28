@@ -2148,6 +2148,8 @@ settings-recent-files = 記住最近使用的檔案
 settings-recent-files-about = 在未開啟文件時以及「打開最近使用」中顯示最近關閉的檔案。關閉時，不再記住任何檔案，並會清除列表。
 settings-smooth-scroll = 平滑捲動
 settings-smooth-scroll-about = 讓滑鼠滾輪的每一步平滑滑動到位。關閉時，每一步會立即移動。
+settings-arrow-keys = 方向鍵導覽
+settings-arrow-keys-about = 上下鍵平滑捲動，左右鍵前往上一頁或下一頁。關閉時，每個方向鍵會立即捲動一行。
 
 mobile-scripts-setting = 執行文件腳本
 mobile-scripts-setting-about = 表單可以檢查輸入內容、計算總計並提出問題。腳本在隔離環境中執行：無法存取你的檔案，列印或打開連結前都會先詢問你。

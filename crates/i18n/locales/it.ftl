@@ -2296,6 +2296,8 @@ settings-recent-files = Ricorda i file recenti
 settings-recent-files-about = Mostra gli ultimi file chiusi quando non c’è nessun documento aperto e in Apri recenti. Se l’opzione è disattivata, non ne viene ricordato nessuno e l’elenco viene svuotato.
 settings-smooth-scroll = Scorrimento fluido
 settings-smooth-scroll-about = Fa scorrere con fluidità gli scatti della rotella del mouse fino alla posizione. Se l’opzione è disattivata, ogni scatto si sposta subito.
+settings-arrow-keys = Navigazione con i tasti freccia
+settings-arrow-keys-about = Su e Giù scorrono con fluidità, Sinistra e Destra vanno alla pagina precedente o successiva. Se l’opzione è disattivata, ogni freccia scorre subito di una riga.
 
 mobile-scripts-setting = Esegui gli script dei documenti
 mobile-scripts-setting-about = I moduli possono controllare ciò che scrivi, calcolare totali e fare domande. Gli script girano isolati: non possono raggiungere i tuoi file, e prima di una stampa o di un link ti viene sempre chiesto.

@@ -2294,6 +2294,8 @@ settings-recent-files = Recordar archivos recientes
 settings-recent-files-about = Muestra los últimos archivos cerrados cuando no hay ningún documento abierto y en Abrir recientes. Si está desactivado, no se guarda ninguno y la lista se borra.
 settings-smooth-scroll = Desplazamiento suave
 settings-smooth-scroll-about = Desliza suavemente cada paso de la rueda del ratón hasta su posición. Si está desactivado, cada paso se mueve al instante.
+settings-arrow-keys = Navegación con las teclas de flecha
+settings-arrow-keys-about = Arriba y Abajo se desplazan con suavidad; Izquierda y Derecha van a la página anterior o siguiente. Si está desactivado, cada flecha se desplaza una línea al instante.
 
 mobile-scripts-setting = Ejecutar scripts de documentos
 mobile-scripts-setting-about = Los formularios pueden comprobar lo que escribes, calcular totales y hacer preguntas. Los scripts se ejecutan aislados: no pueden acceder a tus archivos, y antes de imprimir o abrir un enlace se te pregunta.

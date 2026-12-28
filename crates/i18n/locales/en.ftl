@@ -3503,6 +3503,10 @@ settings-recent-files-about = Show the files you closed last when no document is
 settings-smooth-scroll = Smooth scrolling
 # Under that switch.
 settings-smooth-scroll-about = Glide mouse wheel steps smoothly into place. Off, each step moves at once.
+# Settings ▸ General, a switch: what the arrow keys do over the pages.
+settings-arrow-keys = Arrow key navigation
+# Under that switch.
+settings-arrow-keys-about = Up and Down scroll smoothly, Left and Right go to the previous or next page. Off, each arrow key scrolls a line at once.
 # Settings ▸ Keyboard shortcuts: between a command's two shortcuts (Ctrl+Shift+P or Ctrl+K).
 shortcuts-or = or
 # Windows: a shortcut refused because Ctrl+Alt is AltGr there.
