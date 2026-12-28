@@ -2725,11 +2725,9 @@ fn pill_placement(s: &App) -> Placement {
     }
 }
 
-/// One of the pill's buttons: its icon and words.
-fn pill_button<M>(s: &App, k: &Kit, glyph: &'static Icon, label: &str, pressed: Option<bool>, press: impl rune::IntoPressHandler<M>) -> El {
-    let b = strip_button(k, Some(glyph), label, false);
-    let b = match pressed { Some(p) => b.pressed(p), None => b };
-    pill_shape(s, b.on_press(press).build(k))
+/// One of the pill's tools: its icon and words.
+fn pill_button<M>(s: &App, k: &Kit, glyph: &'static Icon, label: &str, pressed: bool, press: impl rune::IntoPressHandler<M>) -> El {
+    pill_shape(s, strip_button(k, Some(glyph), label, false).pressed(pressed).on_press(press).build(k))
 }
 
 /// Where Drawing's pill was put, in `state.json` (or the browser's storage).
@@ -2796,7 +2794,7 @@ pub fn pill(s: &App, k: &Kit) -> Option<El> {
     let ck = crate::chrome::capsule_kit(k.dark);
     let up = upright(s);
     let tool_b = |t_: Tool, glyph: &'static Icon, label: &'static str| {
-        pill_button(s, ck, glyph, label, Some(mk.tool == t_), move |s: &mut App| set_tool(s, t_)).key(format!("pill-{label}")).preserve_focus_on_press(true)
+        pill_button(s, ck, glyph, label, mk.tool == t_, move |s: &mut App| set_tool(s, t_)).key(format!("pill-{label}")).preserve_focus_on_press(true)
     };
     let rule = || if up { el().h(1.0).mx(8.0).my(2.0).fill(k.c.border_muted) } else { strip_rule(k) };
     let to_select = |s: &mut App| set_tool(s, Tool::Select);
@@ -2911,7 +2909,7 @@ pub fn pill(s: &App, k: &Kit) -> Option<El> {
         if matches!(mk.tool, Tool::Rect | Tool::Ellipse) {
             items.push(fills(s, ck).build(k, &mut Vec::new()));
         }
-        let undo = pill_button(s, ck, &UNDO, t::undo(), None, super::undo);
+        let undo = pill_shape(s, strip_button(ck, Some(&UNDO), t::undo(), false).shortcut(crate::keymap::label("undo")).on_press(super::undo).build(ck));
         items.extend([rule(), undo.key("pill-undo").preserve_focus_on_press(true)]);
         if !up {
             items.push(el().w(4.0));
