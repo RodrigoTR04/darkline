@@ -215,6 +215,8 @@ pub struct App {
     pub quit_requested: bool,
     /// `smooth-scroll` changed outside a `Tx` (config reload/import); `poll` syncs Rune's scroll views.
     pub sync_wheel_glide: bool,
+    /// The appearance changed: the window is told on the next `poll` (appearance.rs).
+    pub sync_color_scheme: bool,
     pub ocr: crate::ocr::Ocr,
     pub title: String,
     /// Last value sent to `Tx::set_document_edited` (macOS close-button dot), so `poll` only
@@ -454,6 +456,8 @@ pub fn apply_smooth_scroll(s: &mut App) {
 pub fn apply_config(s: &mut App, agents: [bool; 2]) {
     crate::i18n::reread();
     crate::theme_color::reread();
+    crate::appearance::reread();
+    s.sync_color_scheme = true;
     s.apply_page_theme_default();
     crate::reading::reread(s);
     crate::js::reread(s);
@@ -553,6 +557,7 @@ fn restored(headless: bool) -> App {
         hover_none: Default::default(),
         quit_requested: false,
         sync_wheel_glide: false,
+        sync_color_scheme: false,
         ocr: Default::default(),
         title: brand::NAME.to_string(),
         document_edited: false,
@@ -854,6 +859,9 @@ pub fn poll(s: &mut App, now: f64, tx: &mut Tx) -> bool {
     }
     if std::mem::take(&mut s.sync_wheel_glide) {
         tx.set_wheel_glide(smooth_scroll());
+    }
+    if std::mem::take(&mut s.sync_color_scheme) {
+        crate::appearance::apply(tx);
     }
     if crate::store::take_blobs_ready() {
         crate::edit::sign::sync_store(s);

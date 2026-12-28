@@ -10,6 +10,7 @@ pub mod agents;
 #[path = "off/agents.rs"]
 pub mod agents;
 pub mod app;
+pub mod appearance;
 #[cfg(feature = "scanner")]
 pub mod scan;
 #[cfg(not(feature = "scanner"))]
@@ -163,7 +164,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     #[cfg(target_arch = "wasm32")]
     edit::sign::graph::position(s,cx);
     launch::mark("app.view.first");
-    let dark = cx.system_dark();
+    let dark = appearance::dark(cx.system_dark());
     let insets = cx.chrome_insets();
     // The strip's width matters only while the tabs can't all have their full width.
     let fits = chrome::full_strip_w(s.tabs.len());
@@ -542,6 +543,8 @@ pub fn run() {
         // driven by the keyboard throughout, as VS Code's and Chrome's are.
         .tab_visits_controls(true)
         .wheel_glide(app::smooth_scroll())
+        // Before the window is made, so its titlebar opens in the appearance chosen.
+        .color_scheme(appearance::chosen())
         // Standalone modifier key presses and releases reach `keymap::after` for lone-Alt menu
         // activation, distinguishing real presses from focus-in sync and inferred releases (#734).
         .modifier_keys()
